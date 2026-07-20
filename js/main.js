@@ -32,6 +32,9 @@ else { init(); }
 function init() {
   gsap.registerPlugin(ScrollTrigger);
 
+  // Phone: drop the heavy pinned/scrubbed choreography, show scenes statically.
+  const isMobile = window.matchMedia('(max-width: 780px)').matches;
+
   /* =============== SMOOTH SCROLL (Lenis, optional) =============== */
   let lenis = null;
   if (window.Lenis && !prefersReduced) {
@@ -114,6 +117,26 @@ function init() {
     });
   }
 
+  /* =============== IDLE LIFE ===============
+     Nothing is ever perfectly still: every image breathes on a slow cycle,
+     each with its own period and phase. Drift lives on the img INSIDE each
+     layer — the wrapper belongs to the cursor parallax, so they never fight. */
+  if (!prefersReduced) {
+    document.querySelectorAll('.layer img, .portal-bg, .proj-card img').forEach((img, i) => {
+      const isFigure = !!img.closest('.layer-figure, .layer-portrait');
+      gsap.to(img, {
+        y: 5 + (i % 3) * 3,
+        scale: 1.012 + (i % 2) * 0.006,
+        rotation: isFigure ? ((i % 2 ? 1 : -1) * 0.35) : 0,
+        duration: 4.5 + (i % 4) * 1.2,
+        delay: (i % 5) * 0.55,
+        yoyo: true,
+        repeat: -1,
+        ease: 'sine.inOut',
+      });
+    });
+  }
+
   /* =============== REVEALS =============== */
   document.querySelectorAll('.reveal-line').forEach((line) => {
     const inner = document.createElement('span');
@@ -167,15 +190,18 @@ function init() {
   }
   setProject(0);
 
-  ScrollTrigger.create({
-    trigger: '#projects',
-    start: 'top top',
-    end: '+=' + (total - 1) * 100 + '%',
-    pin: '.projects-stage',
-    anticipatePin: 1,
-    refreshPriority: 1, // refresh AFTER the hero pin (priority 2) so its spacer is accounted for
-    onUpdate: (self) => setProject(Math.min(total - 1, Math.round(self.progress * (total - 1)))),
-  });
+  // Desktop only: pin & scrub through the cards. Phone shows all cards stacked (CSS).
+  if (!isMobile) {
+    ScrollTrigger.create({
+      trigger: '#projects',
+      start: 'top top',
+      end: '+=' + (total - 1) * 100 + '%',
+      pin: '.projects-stage',
+      anticipatePin: 1,
+      refreshPriority: 1, // refresh AFTER the hero pin (priority 2) so its spacer is accounted for
+      onUpdate: (self) => setProject(Math.min(total - 1, Math.round(self.progress * (total - 1)))),
+    });
+  }
 
   /* =============== SPARK STATE (driven by hero scroll) =============== */
   let heroP = 0;      // hero scrub progress 0..1
@@ -203,14 +229,16 @@ function init() {
   gsap.set('#portalRim', { clipPath: circ(0) });
 
   const preTl = gsap.timeline();
-  if (prefersReduced) {
-    preTl.to('.pre-mask-inner', { yPercent: 0, duration: 0.4 })
-      .to('#preFill', { scaleX: 1, duration: 0.4 })
-      .to('#preloader', { autoAlpha: 0, duration: 0.4 })
+  if (prefersReduced || isMobile) {
+    // Static reveal: brief loader, then the name-card scene is simply present.
+    preTl.to('.pre-mask-inner', { yPercent: 0, duration: 0.5, ease: 'power3.out' }, 0.1)
+      .to('#preFill', { scaleX: 1, duration: 0.8, ease: 'power1.inOut' }, 0.25)
+      .to('#preloader', { autoAlpha: 0, duration: 0.5 }, '+=0.1')
       .set('#preloader', { display: 'none' })
-      .set('#heroPortal', { clipPath: circ(120) })
+      .set('#heroPortal', { clipPath: circ(150) })
       .set('.hero-title .reveal-line span', { yPercent: 0 })
-      .set('.portal-copy .reveal', { opacity: 1, y: 0 });
+      .to('.portal-copy .reveal', { opacity: 1, y: 0, duration: 0.7, stagger: 0.1, ease: 'power3.out' })
+      .add(() => startGlowLife());
   } else {
     preTl.to('.pre-mask-inner', { yPercent: 0, duration: 0.9, ease: 'power4.out' }, 0.15)
       .to('#preFill', { scaleX: 1, duration: 1.2, ease: 'power1.inOut' }, 0.35);
@@ -227,7 +255,7 @@ function init() {
        0.68 → 0.80  shockwave expands, glow ignites
        0.75 → 1.00  title + copy reveal
      Stop scrolling = elegant still frame (glow breathes, nothing else). */
-  if (!prefersReduced) {
+  if (!prefersReduced && !isMobile) {
     gsap.set('.layer-figure--left', { xPercent: -105, rotation: -6, scale: 0.92 });
     gsap.set('.layer-figure--right', { xPercent: 105, rotation: 6, scale: 0.92 });
 
@@ -271,7 +299,7 @@ function init() {
   }
 
   /* =============== WHO: portrait rides in from the right =============== */
-  if (!prefersReduced) {
+  if (!prefersReduced && !isMobile) {
     gsap.fromTo('#who .layer-portrait', { xPercent: 55, rotation: 2 }, {
       xPercent: 0, rotation: 0, ease: 'none',
       scrollTrigger: { trigger: '#who', start: 'top bottom', end: 'top 12%', scrub: 0.5 },

@@ -183,10 +183,14 @@ body.cursor-hover #cursorRing { width: 56px; height: 56px; border-color: var(--p
 #now .giant-word { z-index: 2; }
 
 /* keep giant words clear of the copy columns (copy left, word+figure right).
-   Sizes tuned per word width: "Who" is narrow, "Prism" is wide, "Ink" hugs right. */
-#who .giant-word { left: 62%; }
-#now .giant-word { left: 66%; font-size: clamp(90px, 13vw, 240px); }
-#writing .giant-word { left: 78%; font-size: clamp(100px, 15vw, 280px); }
+   Positions/sizes tuned per word width against the actual layouts:
+   II  "Who"   → tucked behind the portrait, right of the copy column
+   III "Prism" → upper right, clear of both the copy and the glowing monitor in the art
+   V   "Ink"   → top-right corner, clear of the essay meta labels */
+#who .giant-word { left: 68%; }
+#who .copy-block--left { margin-left: 6vw; }
+#now .giant-word { left: 68%; top: 32%; font-size: clamp(90px, 13vw, 240px); }
+#writing .giant-word { left: 81%; top: 26%; font-size: clamp(100px, 15vw, 280px); }
 
 /* ============ HERO ============ */
 /* THE PORTAL — the next scene, revealed through an expanding circle.
@@ -215,7 +219,11 @@ body.cursor-hover #cursorRing { width: 56px; height: 56px; border-color: var(--p
   line-height: 0.92; letter-spacing: -0.01em;
 }
 .hero-title em { font-style: italic; }
-.hero-title .reveal-line { display: block; overflow: hidden; }
+.hero-title .reveal-line {
+  display: block; overflow: hidden;
+  /* room for serif descenders (the g!) inside the reveal mask */
+  padding-bottom: 0.15em; margin-bottom: -0.15em;
+}
 .hero-sub {
   margin-top: 26px; max-width: 48ch; margin-left: auto; margin-right: auto;
   color: var(--bone-dim);
@@ -337,7 +345,7 @@ body.cursor-hover #cursorRing { width: 56px; height: 56px; border-color: var(--p
 /* ============ WRITING ============ */
 .writing-wrap {
   position: relative; z-index: 4;
-  width: min(860px, 88vw);
+  width: min(800px, 84vw); /* narrower so meta labels never reach the Ink word */
   margin-left: calc(var(--rail-w) + 2vw);
 }
 .writing-row {
@@ -371,36 +379,103 @@ body.cursor-hover #cursorRing { width: 56px; height: 56px; border-color: var(--p
 }
 .signal-links a:hover { opacity: 1; color: var(--pink); }
 
-.colophon {
-  position: absolute; bottom: 26px; left: 0; right: 0; z-index: 4;
-  display: flex; justify-content: space-between; padding: 0 34px;
-  font-size: 11px; color: var(--bone-dim); letter-spacing: 0.04em;
-}
-
 /* ============ REVEALS (JS sets final state) ============ */
 .reveal { opacity: 0; transform: translateY(34px); }
 .reveal-line { display: block; }
 .reveal-line > * , .reveal-line { transform: translateY(0); }
 
-/* ============ RESPONSIVE ============ */
-@media (max-width: 900px) {
+/* ============================================================
+   RESPONSIVE — phone (≤ 780px)
+   Desktop layout above is LOCKED; everything below only touches phones.
+   Trade-off accepted: less spectacle, more legibility & thumb-reach.
+   ============================================================ */
+@media (max-width: 780px) {
   :root { --rail-w: 0px; }
+
+  /* chrome */
+  .topbar { padding: 16px 18px; }
+  .brand { font-size: 13px; }
+  .brand-vol { display: none; }
+  .toplinks a { margin-left: 16px; font-size: 11px; }
+  .sound-toggle { margin-left: 16px; font-size: 11px; }
+
+  /* rail → compact numerals only, along the bottom-left */
+  .rail { left: 16px; bottom: 14px; }
   .rail .rail-name { display: none; }
-  .rail { left: 18px; bottom: 18px; }
-  .topbar { padding: 18px 20px; }
-  .layer-figure { top: 14%; height: 54%; }
-  .layer-figure--left { left: calc(50% - 34.3vh); }
-  .layer-figure--right { right: calc(50% - 34.3vh); }
-  .portal-copy { padding: 0 20px; }
-  #who .giant-word, #now .giant-word { left: 50%; }
-  .copy-block { padding: 0 20px; width: 100%; }
-  .copy-block--right, .copy-block--left { margin: 0; }
-  .layer-portrait { opacity: 0.35; }
-  .projects-stage { padding: 80px 20px 30px; }
-  .projects-split { grid-template-columns: 1fr; gap: 24px; }
-  .projects-cards { height: 40vh; }
-  .writing-wrap { margin-left: 0; padding: 0 20px; }
-  .colophon { flex-direction: column; gap: 6px; text-align: center; }
+  .rail-link { padding: 2px 0; }
+  .rail-num { font-size: 11px; }
+
+  /* panels can grow taller than the viewport on phones (text needs room) */
+  .panel { min-height: 100svh; height: auto; padding: 96px 0 72px; }
+  .hero.panel { padding: 0; } /* hero stays a locked 100vh scene */
+
+  /* giant words: recede to faint watermarks so copy is always readable */
+  .giant-word {
+    left: 50% !important; top: 42% !important;
+    font-size: clamp(88px, 34vw, 190px) !important;
+    opacity: 0.14; z-index: 1;
+  }
+  .giant-word--low { top: 42% !important; }
+
+  /* HERO — keep the scene, shrink the figures, ease the touch inward */
+  .layer-figure { top: 20%; height: 46%; }
+  .layer-figure--left { left: calc(50% - 28vh); }
+  .layer-figure--right { right: calc(50% - 28vh); }
+  .portal-copy { padding: 0 24px; }
+  .hero-title { font-size: clamp(52px, 17vw, 96px); }
+  .hero-sub { font-size: 14px; }
+  .scroll-cue { bottom: 22px; }
+
+  /* copy columns → single readable column, above the art */
+  .copy-block { position: relative; z-index: 4; width: 100%; padding: 0 24px; margin: 0; }
+  .lede { font-size: clamp(24px, 6.5vw, 34px); }
+  .body { max-width: none; font-size: 15px; }
+  .chips { gap: 8px; }
+
+  /* WHO — portrait becomes a bottom-anchored backdrop behind the text */
+  .layer-portrait {
+    inset: auto; right: -8%; bottom: 0; height: 62%; opacity: 0.5; z-index: 2;
+  }
+
+  /* PROJECTS — no pinning on phone; cards stack above their text, all shown */
+  #projects .projects-stage {
+    position: static !important; height: auto !important;
+    transform: none !important; padding: 96px 24px 72px;
+  }
+  .projects-head { margin-bottom: 20px; }
+  .projects-split { display: block; }
+  .projects-cards { position: static; height: auto; }
+  .proj-card {
+    position: relative; inset: auto; opacity: 1 !important;
+    transform: none !important; max-width: 100%; margin: 0 0 18px;
+    aspect-ratio: 4 / 5;
+  }
+  .proj-card img { height: calc(100% - 30px); }
+  .projects-texts { position: static; min-height: 0; }
+  .proj-text {
+    position: relative; inset: auto; opacity: 1 !important;
+    transform: none !important; pointer-events: auto !important;
+    max-width: none; margin: 0 0 48px;
+  }
+  .proj-text:last-child { margin-bottom: 0; }
+  .proj-text h3 { font-size: clamp(38px, 11vw, 60px); }
+
+  /* WRITING — full-width rows, wrap gracefully */
+  .writing-wrap { width: 100%; margin: 0; padding: 0 24px; }
+  .writing-row { flex-direction: column; gap: 4px; padding: 20px 0; }
+  .writing-row:hover { padding-left: 0; }
+  .w-title { font-size: clamp(20px, 6vw, 30px); }
+
+  /* SIGNAL */
+  .signal-title { font-size: clamp(48px, 15vw, 90px); }
+  .signal-mail { font-size: 15px; word-break: break-all; }
+  .signal-links { gap: 22px; }
+}
+
+/* very small phones */
+@media (max-width: 380px) {
+  .hero-title { font-size: 46px; }
+  .layer-figure { height: 40%; }
 }
 
 /* ============ REDUCED MOTION ============ */
