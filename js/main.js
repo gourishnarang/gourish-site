@@ -173,6 +173,7 @@ function init() {
     end: '+=' + (total - 1) * 100 + '%',
     pin: '.projects-stage',
     anticipatePin: 1,
+    refreshPriority: 1, // refresh AFTER the hero pin (priority 2) so its spacer is accounted for
     onUpdate: (self) => setProject(Math.min(total - 1, Math.round(self.progress * (total - 1)))),
   });
 
@@ -239,6 +240,7 @@ function init() {
         pin: true,
         scrub: 0.7,               // the smoothing — this is your 60fps butter
         anticipatePin: 1,
+        refreshPriority: 2,       // topmost pin must refresh first — everything below depends on its spacer
         onUpdate: (self) => heroProgress(self.progress, self.getVelocity()),
       },
     });
@@ -256,15 +258,16 @@ function init() {
       .fromTo('#colorwave', { scale: 0.015, opacity: 0 }, { scale: 0.05, opacity: 1, duration: 0.02, ease: 'none' }, T - 0.02)
       .to('#colorwave', { scale: 0.8, opacity: 0, duration: 0.12, ease: 'power1.out' }, T)
 
-      // THE PORTAL — pink rim leads, next scene opens inside the circle.
-      // (100% > farthest corner, so both fully cover the screen at the end)
-      .fromTo('#portalRim', { clipPath: circ(0) }, { clipPath: circ(103), duration: 0.30, ease: 'power1.inOut' }, T + 0.02)
-      .fromTo('#heroPortal', { clipPath: circ(0) }, { clipPath: circ(100), duration: 0.30, ease: 'power1.inOut' }, T + 0.045)
+      // THE PORTAL — pink rim leads by a thin ring (not a disc: same start,
+      // +1.5% radius). power1.in = small circle lingers, then accelerates —
+      // you get a moment of peeking into the next world before it swallows you.
+      .fromTo('#portalRim', { clipPath: circ(1.5) }, { clipPath: circ(105), duration: 0.32, ease: 'power1.in' }, T + 0.03)
+      .fromTo('#heroPortal', { clipPath: circ(0) }, { clipPath: circ(100), duration: 0.32, ease: 'power1.in' }, T + 0.03)
 
       // name + copy reveal inside the portal, settle before unpin
-      .to('.hero-title .reveal-line span', { yPercent: 0, duration: 0.10, stagger: 0.04, ease: 'power2.out' }, 0.78)
-      .to('.portal-copy .reveal', { opacity: 1, y: 0, duration: 0.10, stagger: 0.04, ease: 'power2.out' }, 0.84);
-      // 0.94 → 1.00 is a deliberate still frame before the pin releases
+      .to('.hero-title .reveal-line span', { yPercent: 0, duration: 0.10, stagger: 0.04, ease: 'power2.out' }, 0.82)
+      .to('.portal-copy .reveal', { opacity: 1, y: 0, duration: 0.09, stagger: 0.04, ease: 'power2.out' }, 0.88);
+      // 0.97 → 1.00 is a deliberate still frame before the pin releases
   }
 
   /* =============== WHO: portrait rides in from the right =============== */
@@ -455,6 +458,10 @@ function init() {
     }
   }
 
-  // pin distances depend on image sizes — recalc once everything is loaded
+  // CRITICAL: sort triggers by document position + priority, then recalc.
+  // Without this, the projects pin measures its position before the hero's
+  // 200% pin-spacer exists and pins itself ~2 screens early.
+  ScrollTrigger.sort();
+  ScrollTrigger.refresh();
   window.addEventListener('load', () => ScrollTrigger.refresh());
 }
