@@ -80,14 +80,21 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ============ CURSOR ============ */
-#cursor, #cursorRing { pointer-events: none; position: fixed; top: 0; left: 0; z-index: 950; border-radius: 50%; }
-#cursor { width: 8px; height: 8px; background: var(--pink); transform: translate(-50%, -50%); }
-#cursorRing {
-  width: 34px; height: 34px; border: 1px solid rgba(255, 45, 155, 0.55);
-  transform: translate(-50%, -50%);
-  transition: width 0.25s ease, height 0.25s ease, border-color 0.25s ease;
+/* hidden until the first mouse move (JS adds .cursor-ready) so it never
+   parks as a stray dot at the top-left corner on load */
+#cursor, #cursorRing { pointer-events: none; position: fixed; top: 0; left: 0; z-index: 950; border-radius: 50%; opacity: 0; transition: opacity 0.3s ease; }
+body.cursor-ready #cursor, body.cursor-ready #cursorRing { opacity: 1; }
+#cursor {
+  width: 7px; height: 7px; background: #fff3f8; transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px 2px rgba(255, 45, 155, 0.9);
 }
-body.cursor-hover #cursorRing { width: 56px; height: 56px; border-color: var(--pink); }
+#cursorRing {
+  width: 40px; height: 40px;
+  background: radial-gradient(circle, rgba(255, 45, 155, 0.16) 0%, transparent 70%);
+  transform: translate(-50%, -50%);
+  transition: width 0.28s ease, height 0.28s ease, opacity 0.3s ease;
+}
+body.cursor-hover #cursorRing { width: 66px; height: 66px; background: radial-gradient(circle, rgba(255, 45, 155, 0.28) 0%, transparent 70%); }
 @media (hover: none) { #cursor, #cursorRing { display: none; } }
 
 /* ============ TOP BAR & RAIL ============ */
@@ -140,8 +147,10 @@ body.cursor-hover #cursorRing { width: 56px; height: 56px; border-color: var(--p
    regardless of screen ratio. Derived from fingertip coords in the actual art. */
 .layer-figure { inset: auto; top: 6%; height: 88%; width: auto; }
 .layer-figure img { width: auto; height: 100%; object-fit: contain; }
-.layer-figure--left { left: calc(50% - 55.6vh); }
-.layer-figure--right { right: calc(50% - 55.6vh); }
+/* offsets tuned to the NEW figures' fingertip positions so the two fingers
+   meet at dead-center without the bodies overlapping (aspect ~0.80) */
+.layer-figure--left { left: calc(50% - 64.3vh); }
+.layer-figure--right { right: calc(50% - 61.2vh); }
 
 .layer-portrait {
   inset: auto; right: 6%; bottom: -4%; height: 88%; width: auto;
@@ -189,6 +198,22 @@ body.cursor-hover #cursorRing { width: 56px; height: 56px; border-color: var(--p
    V   "Ink"   → top-right corner, clear of the essay meta labels */
 #who .giant-word { left: 68%; }
 #who .copy-block--left { margin-left: 6vw; }
+
+/* Who's sky is bright now — seat the light copy on a soft dark scrim so it
+   stays legible. Scrim sits above the art (z 4) but behind the text. */
+#who .copy-block { isolation: isolate; }
+#who .copy-block::before {
+  content: ""; position: absolute; z-index: -1;
+  inset: -40px -60px -40px -8vw;
+  background: radial-gradient(ellipse at 30% center,
+    rgba(14, 15, 12, 0.78) 0%,
+    rgba(14, 15, 12, 0.5) 45%,
+    rgba(14, 15, 12, 0.15) 70%,
+    transparent 85%);
+  pointer-events: none;
+}
+#who .body { color: rgba(237, 232, 220, 0.9); }
+#who .lede, #who .body { text-shadow: 0 2px 20px rgba(14, 15, 12, 0.7); }
 #now .giant-word { left: 68%; top: 32%; font-size: clamp(90px, 13vw, 240px); }
 #writing .giant-word { left: 81%; top: 26%; font-size: clamp(100px, 15vw, 280px); }
 
@@ -231,18 +256,31 @@ body.cursor-hover #cursorRing { width: 56px; height: 56px; border-color: var(--p
 }
 
 #spark { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+/* a shining point of light, not a flat disc: brilliant white-hot core,
+   soft pink halo, plus a lens-flare cross (::before/::after) that makes it
+   read as energy even when static */
 .spark-glow {
-  position: absolute; z-index: 3; width: 340px; height: 340px;
+  position: absolute; z-index: 3; width: 300px; height: 300px;
   border-radius: 50%; pointer-events: none;
   transform: translate(-50%, -50%);
   background: radial-gradient(circle,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(255, 45, 155, 0.45) 22%,
-    rgba(255, 45, 155, 0.12) 45%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 248, 251, 0.85) 6%,
+    rgba(255, 120, 195, 0.55) 16%,
+    rgba(255, 45, 155, 0.28) 34%,
+    rgba(255, 45, 155, 0.08) 52%,
     transparent 70%);
   mix-blend-mode: screen;
   filter: blur(2px);
 }
+.spark-glow::before, .spark-glow::after {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 250, 245, 0.9);
+  filter: blur(1px); border-radius: 3px;
+}
+.spark-glow::before { width: 320px; height: 2px; box-shadow: 0 0 10px 1px rgba(255, 45, 155, 0.8); }
+.spark-glow::after  { width: 2px; height: 190px; box-shadow: 0 0 10px 1px rgba(255, 45, 155, 0.8); }
 
 /* pink shockwave when the fingers touch */
 .colorwave {

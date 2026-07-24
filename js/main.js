@@ -7,7 +7,7 @@
 /* ---------- CONFIG: tweak these, nothing else needed ---------- */
 const CONFIG = {
   // Where the finger-spark lives inside the hero (fractions of panel width/height)
-  spark: { x: 0.50, y: 0.165 },
+  spark: { x: 0.50, y: 0.137 },
   touchAt: 0.58,           // hero scroll progress (0-1) where the fingers touch
   heroScrollLength: 200,   // how many % of viewport height the hero pin lasts
   sparkRate: 6,            // particles/frame while scrolling past the touch
@@ -64,7 +64,10 @@ function init() {
     const cy = gsap.quickTo(cursor, 'y', { duration: 0.08, ease: 'power2' });
     const rx = gsap.quickTo(ring, 'x', { duration: 0.35, ease: 'power2' });
     const ry = gsap.quickTo(ring, 'y', { duration: 0.35, ease: 'power2' });
-    window.addEventListener('mousemove', (e) => { cx(e.clientX); cy(e.clientY); rx(e.clientX); ry(e.clientY); });
+    window.addEventListener('mousemove', (e) => {
+      if (!document.body.classList.contains('cursor-ready')) document.body.classList.add('cursor-ready');
+      cx(e.clientX); cy(e.clientY); rx(e.clientX); ry(e.clientY);
+    });
     document.querySelectorAll('a, button, .writing-row, .proj-card').forEach((el) => {
       el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
       el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
